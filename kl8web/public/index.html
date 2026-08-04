@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎯 快乐8 智能选胆系统</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --bg: #0a0e27;
+    --card: #131838;
+    --card2: #1a2148;
+    --primary: #6c7bff;
+    --primary2: #9b5cff;
+    --hot: #ff4757;
+    --warm: #ffa502;
+    --cold: #70a1ff;
+    --green: #2ed573;
+    --text: #e8e8ff;
+    --text2: #a0a0c0;
+    --border: rgba(108,123,255,0.2);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  .header {
+    background: linear-gradient(135deg, #1a1a4e 0%, #2d1b69 50%, #1a1a4e 100%);
+    padding: 24px 0;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top:0; z-index:100;
+    backdrop-filter: blur(10px);
+  }
+  .header h1 { font-size: 28px; background: linear-gradient(90deg, #6c7bff, #9b5cff, #ff6b9d); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing:2px; }
+  .header p { color: var(--text2); font-size: 14px; margin-top:4px; }
+  .header .badge { display:inline-block; background:rgba(46,213,115,0.15); color:var(--green); padding:2px 10px; border-radius:10px; font-size:12px; margin-top:6px; border:1px solid rgba(46,213,115,0.3); }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  .card { background: var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:20px; }
+  .card-title { font-size:18px; font-weight:700; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .card-title .dot { width:8px; height:8px; border-radius:50%; background:var(--primary); }
+  .grid-2 { display:grid; grid-template-columns: 1fr 1fr; gap:20px; }
+  .grid-4 { display:grid; grid-template-columns: repeat(4,1fr); gap:16px; }
+  @media(max-width:768px){ .grid-2{ grid-template-columns:1fr; } .grid-4{ grid-template-columns:repeat(2,1fr); } }
+  .stat-box { background:var(--card2); border-radius:12px; padding:16px; text-align:center; }
+  .stat-box .label { font-size:12px; color:var(--text2); margin-bottom:4px; }
+  .stat-box .value { font-size:24px; font-weight:700; }
+  .stat-box .value.hot { color:var(--hot); }
+  .stat-box .value.warm { color:var(--warm); }
+  .stat-box .value.cold { color:var(--cold); }
+  .stat-box .value.green { color:var(--green); }
+  .draw-numbers { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .ball { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; }
+  .ball.small { background:linear-gradient(135deg,#6c7bff,#9b5cff); color:#fff; }
+  .ball.big { background:linear-gradient(135deg,#ff6b9d,#ffa502); color:#fff; }
+  .zone-bar { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+  .zone-bar .label { width:60px; font-size:13px; color:var(--text2); }
+  .zone-bar .bar-bg { flex:1; height:20px; background:var(--card2); border-radius:10px; overflow:hidden; position:relative; }
+  .zone-bar .bar-fill { height:100%; border-radius:10px; transition:width 0.6s ease; }
+  .zone-bar .bar-val { width:50px; text-align:right; font-size:13px; font-weight:600; }
+  .rec-card { background:linear-gradient(135deg, rgba(108,123,255,0.08), rgba(155,92,255,0.08)); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:14px; position:relative; overflow:hidden; transition:transform 0.2s; }
+  .rec-card:hover { transform:translateY(-2px); border-color:rgba(108,123,255,0.5); }
+  .rec-card .rank { position:absolute; top:12px; right:16px; font-size:12px; color:var(--text2); }
+  .rec-card .stars { font-size:18px; margin-bottom:8px; }
+  .rec-card .danma { display:flex; gap:10px; margin:12px 0; }
+  .rec-card .danma .dball { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800; }
+  .rec-card .danma .dball:nth-child(1) { background:linear-gradient(135deg,#ff6b6b,#ee5a24); }
+  .rec-card .danma .dball:nth-child(2) { background:linear-gradient(135deg,#ffa502,#e67e22); }
+  .rec-card .danma .dball:nth-child(3) { background:linear-gradient(135deg,#70a1ff,#5352ed); }
+  .rec-card .danma .dball:nth-child(4) { background:linear-gradient(135deg,#2ed573,#26de81); }
+  .rec-card .tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .rec-card .tag { font-size:11px; padding:3px 10px; border-radius:8px; }
+  .tag-zone { background:rgba(108,123,255,0.2); color:#a4b0ff; }
+  .tag-oe { background:rgba(255,165,2,0.2); color:#ffc048; }
+  .tag-sb { background:rgba(46,213,115,0.2); color:#7bed9f; }
+  .tag-span { background:rgba(155,92,255,0.2); color:#d1a8ff; }
+  .tag-chong { background:rgba(255,71,87,0.2); color:#ff7979; }
+  .tag-score { background:rgba(255,165,2,0.25); color:#ffa502; font-weight:700; }
+  .miss-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(60px,1fr)); gap:6px; }
+  .miss-item { background:var(--card2); border-radius:8px; padding:8px 4px; text-align:center; }
+  .miss-item .mn { font-size:15px; font-weight:700; }
+  .miss-item .mv { font-size:11px; margin-top:2px; }
+  .mv.high { color:var(--hot); }
+  .mv.mid { color:var(--warm); }
+  .mv.low { color:var(--green); }
+  .freq-section { margin-bottom:16px; }
+  .freq-section h4 { font-size:14px; margin-bottom:8px; }
+  .freq-tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .freq-tag { font-size:12px; padding:4px 10px; border-radius:8px; font-weight:600; }
+  .freq-tag.hot { background:rgba(255,71,87,0.15); color:var(--hot); border:1px solid rgba(255,71,87,0.3); }
+  .freq-tag.mid { background:rgba(108,123,255,0.15); color:#a4b0ff; border:1px solid var(--border); }
+  .freq-tag.cold { background:rgba(112,161,255,0.15); color:var(--cold); border:1px solid rgba(112,161,255,0.3); }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:10px 20px; border-radius:10px; border:none; cursor:pointer; font-size:14px; font-weight:600; transition:all 0.2s; }
+  .btn-primary { background:linear-gradient(135deg,#6c7bff,#9b5cff); color:#fff; }
+  .btn-primary:hover { filter:brightness(1.15); transform:translateY(-1px); }
+  .btn-outline { background:transparent; color:var(--primary); border:1px solid var(--primary); }
+  .btn-outline:hover { background:rgba(108,123,255,0.1); }
+  .loading { text-align:center; padding:40px; color:var(--text2); }
+  .loading .spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 12px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .disclaimer { background:rgba(255,71,87,0.08); border:1px solid rgba(255,71,87,0.25); border-radius:12px; padding:16px 20px; margin-top:20px; }
+  .disclaimer h4 { color:var(--hot); font-size:14px; margin-bottom:6px; }
+  .disclaimer p, .disclaimer li { font-size:12px; color:var(--text2); }
+  .disclaimer ul { padding-left:16px; margin-top:4px; }
+  .section-title { font-size:20px; font-weight:800; margin:8px 0 16px; display:flex; align-items:center; gap:10px; }
+  .section-title .emoji { font-size:24px; }
+  .pool-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .pool-row .plabel { font-size:13px; color:var(--text2); min-width:80px; }
+  .pool-nums { display:flex; flex-wrap:wrap; gap:5px; }
+  .pnum { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
+  .pnum.warm { background:rgba(255,165,2,0.2); color:var(--warm); border:1px solid rgba(255,165,2,0.4); }
+  .pnum.cold { background:rgba(112,161,255,0.2); color:var(--cold); border:1px solid rgba(112,161,255,0.4); }
+  .pnum.chong { background:rgba(46,213,115,0.2); color:var(--green); border:1px solid rgba(46,213,115,0.4); }
+  .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:var(--card2); border:1px solid var(--primary); color:var(--text); padding:12px 24px; border-radius:10px; font-size:14px; z-index:999; animation:fadeUp 0.3s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translate(-50%,10px);} to{opacity:1;transform:translate(-50%,0);} }
+  .footer { text-align:center; padding:20px; color:var(--text2); font-size:12px; }
+  .tab-nav { display:flex; gap:4px; margin-bottom:20px; background:var(--card2); border-radius:12px; padding:4px; }
+  .tab-btn { flex:1; padding:10px; border:none; background:transparent; color:var(--text2); border-radius:8px; cursor:pointer; font-size:14px; font-weight:600; transition:all 0.2s; }
+  .tab-btn.active { background:linear-gradient(135deg,#6c7bff,#9b5cff); color:#fff; }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+  .auto-refresh { font-size:11px; color:var(--text2); margin-top:4px; }
+  .auto-refresh .dot-live { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--green); margin-right:4px; animation:blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎯 快乐8 智能选胆系统</h1>
+  <p>选五4胆全拖 · 200期频数 + 30期遗漏 + 属性约束校验</p>
+  <div class="badge" id="updateBadge">⏳ 加载中...</div>
+  <div class="auto-refresh"><span class="dot-live"></span>每5分钟自动刷新 · 每30分钟自动更新数据</div>
+</div>
+
+<div class="container">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="dashboard">📊 数据看板</button>
+    <button class="tab-btn" data-tab="recommend">🎯 胆码推荐</button>
+    <button class="tab-btn" data-tab="miss">📉 遗漏统计</button>
+    <button class="tab-btn" data-tab="freq">📈 频数分析</button>
+  </div>
+
+  <!-- 看板 -->
+  <div class="tab-panel active" id="tab-dashboard">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>最新开奖</div>
+      <div id="latestInfo" class="loading"><div class="spinner"></div>加载中...</div>
+    </div>
+    <div class="grid-4" id="quickStats"></div>
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title"><span class="dot"></span>近30期四区分布</div>
+      <div id="zoneBars"></div>
+    </div>
+  </div>
+
+  <!-- 推荐 -->
+  <div class="tab-panel" id="tab-recommend">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>选号池</div>
+      <div id="poolInfo" class="loading"><div class="spinner"></div>加载中...</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>🏆 推荐胆码组合（通过全部约束校验）</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:14px;">约束：四区1-1-1-1 + 奇偶2:2/3:1 + 大小2:2 + 跨度≥30 + 连号≤1 + 含≥1重号</div>
+      <div id="recList" class="loading"><div class="spinner"></div>计算推荐中...</div>
+    </div>
+  </div>
+
+  <!-- 遗漏 -->
+  <div class="tab-panel" id="tab-miss">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>号码遗漏排行（近30期）</div>
+      <div id="missList" class="loading"><div class="spinner"></div>加载中...</div>
+    </div>
+  </div>
+
+  <!-- 频数 -->
+  <div class="tab-panel" id="tab-freq">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>近200期号码频数三档分布</div>
+      <div id="freqList" class="loading"><div class="spinner"></div>加载中...</div>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin:20px 0;">
+    <button class="btn btn-primary" onclick="refreshAll()">🔄 刷新数据并更新</button>
+    <button class="btn btn-outline" onclick="copyRecommend()" style="margin-left:10px;">📋 复制推荐</button>
+  </div>
+
+  <div class="disclaimer">
+    <h4>⚠️ 重要声明</h4>
+    <p>本系统基于历史统计规律提供选号参考，彩票开奖为独立随机事件，历史数据不能预测未来结果。请理性购彩，量力而行，切勿沉迷。</p>
+    <ul>
+      <li>每次投注4胆全拖 = 152元，请控制预算</li>
+      <li>连续3期胆码命中≤1个建议换组</li>
+      <li>绝对不要借钱买彩票</li>
+    </ul>
+  </div>
+
+  <div class="footer">© 2026 快乐8智能选胆系统 · 数据来源：中国福利彩票官网 · 仅供娱乐参考</div>
+</div>
+
+<script>
+const API = '';
+let cache = {};
+
+async function fetchJSON(url, opts) {
+  const res = await fetch(API + url, opts);
+  if (!res.ok) throw new Error('请求失败: ' + url + ' (' + res.status + ')');
+  return res.json();
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+function renderLatest(data) {
+  const el = document.getElementById('latestInfo');
+  if (!data || !data.latest) { el.innerHTML = '<p style="color:var(--text2)">暂无数据</p>'; return; }
+  const d = data.latest;
+  const nums = d.numbers.map(n => `<span class="ball ${n<=40?'small':'big'}">${String(n).padStart(2,'0')}</span>`).join('');
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:16px;font-weight:700;">第 <span style="color:var(--primary)">${d.issue}</span> 期</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px;">${d.date || ''}</div>
+      </div>
+      <div class="draw-numbers">${nums}</div>
+    </div>`;
+}
+
+function renderQuickStats(data) {
+  const sel = data.selection || {};
+  const html = `
+    <div class="stat-box"><div class="label">累计期数</div><div class="value green">${data.totalDraws}</div></div>
+    <div class="stat-box"><div class="label">温号池</div><div class="value warm">${(sel.warmPool||[]).length}</div></div>
+    <div class="stat-box"><div class="label">冷号池</div><div class="value cold">${(sel.coldPool||[]).length}</div></div>
+    <div class="stat-box"><div class="label">有效组合</div><div class="value hot">${sel.totalValid||0}</div></div>`;
+  document.getElementById('quickStats').innerHTML = html;
+}
+
+function renderZones(data) {
+  const zones = data.zones30 || [];
+  const total = zones.reduce((s,z)=>s+z.total,0) || 1;
+  const colors = ['#6c7bff','#9b5cff','#ff6b9d','#ffa502'];
+  const html = zones.map((z,i) => {
+    const pct = ((z.total / total) * 100).toFixed(1);
+    return `<div class="zone-bar">
+      <div class="label">${z.name}</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(pct*3,100)}%;background:${colors[i]}"></div></div>
+      <div class="bar-val" style="color:${colors[i]}">${z.total}次 (${pct}%)</div>
+    </div>`;
+  }).join('');
+  document.getElementById('zoneBars').innerHTML = html;
+}
+
+function renderPool(sel) {
+  const el = document.getElementById('poolInfo');
+  if (!sel || sel.error) { el.innerHTML = '<p style="color:var(--text2)">数据不足</p>'; return; }
+  const warmNums = (sel.warmPool||[]).map(n => `<span class="pnum warm">${String(n).padStart(2,'0')}</span>`).join('');
+  const coldNums = (sel.coldPool||[]).map(n => `<span class="pnum cold">${String(n).padStart(2,'0')}</span>`).join('');
+  const chongNums = (sel.chongPool||[]).map(n => `<span class="pnum chong">${String(n).padStart(2,'0')}</span>`).join('');
+  el.innerHTML = `
+    <div class="pool-row"><span class="plabel">🔥 温号池</span><div class="pool-nums">${warmNums}</div></div>
+    <div class="pool-row"><span class="plabel">❄️ 冷号池</span><div class="pool-nums">${coldNums}</div></div>
+    <div class="pool-row"><span class="plabel">🔁 重号池</span><div class="pool-nums">${chongNums}</div></div>
+    <div style="font-size:12px;color:var(--text2);margin-top:6px;">温号=中位区+遗漏适中 | 冷号=低位区+遗漏达标 | 重号=上期开出且非过热</div>`;
+}
+
+function renderRecommend(sel) {
+  const el = document.getElementById('recList');
+  if (!sel || !sel.recommendations || sel.recommendations.length === 0) {
+    el.innerHTML = '<p style="color:var(--text2)">暂无符合条件的组合，请更新数据后重试</p>';
+    return;
+  }
+  const html = sel.recommendations.map((rec, i) => {
+    const v = rec.validate;
+    const zoneStr = v.zones.join('-');
+    const balls = rec.danma.map(n => `<div class="dball">${String(n).padStart(2,'0')}</div>`).join('');
+    const stars = '⭐'.repeat(Math.min(5, Math.ceil(rec.score/3)));
+    return `<div class="rec-card">
+      <div class="rank">#${i+1} · 评分 ${rec.score}</div>
+      <div class="stars">${stars}</div>
+      <div class="danma">${balls}</div>
+      <div class="tags">
+        <span class="tag tag-zone">📊 四区 ${zoneStr}</span>
+        <span class="tag tag-oe">🔢 奇偶 ${v.odd}:${4-v.odd}</span>
+        <span class="tag tag-sb">📏 大小 ${v.small}:${4-v.small}</span>
+        <span class="tag tag-span">↔️ 跨度 ${v.span}</span>
+        <span class="tag tag-chong">🔁 重号 ${v.chong}</span>
+        <span class="tag tag-score">🎯 ${rec.score}分</span>
+      </div>
+    </div>`;
+  }).join('');
+  el.innerHTML = html;
+}
+
+function renderMiss(data) {
+  const el = document.getElementById('missList');
+  const list = data.data || [];
+  const html = `<div class="miss-grid">${list.map(item => {
+    const cls = item.miss >= 8 ? 'high' : item.miss >= 4 ? 'mid' : 'low';
+    const color = item.miss>=8?'var(--hot)':item.miss>=4?'var(--warm)':'var(--green)';
+    const bg = item.miss>=8?'rgba(255,71,87,0.15)':item.miss>=4?'rgba(255,165,2,0.12)':'rgba(46,213,115,0.1)';
+    return `<div class="miss-item" style="background:${bg}">
+      <div class="mn" style="color:${color}">${String(item.num).padStart(2,'0')}</div>
+      <div class="mv ${cls}">${item.miss}期</div>
+    </div>`;
+  }).join('')}</div>`;
+  el.innerHTML = html;
+}
+
+function renderFreq(data) {
+  const el = document.getElementById('freqList');
+  const list = data.data || [];
+  const high = list.filter(x=>x.tier==='high').map(x=>`<span class="freq-tag hot">${String(x.num).padStart(2,'0')}(${x.count})</span>`).join('');
+  const mid = list.filter(x=>x.tier==='mid').map(x=>`<span class="freq-tag mid">${String(x.num).padStart(2,'0')}(${x.count})</span>`).join('');
+  const low = list.filter(x=>x.tier==='low').map(x=>`<span class="freq-tag cold">${String(x.num).padStart(2,'0')}(${x.count})</span>`).join('');
+  el.innerHTML = `
+    <div class="freq-section">
+      <h4 style="color:var(--hot)">高位区（过热，谨慎选作胆码）</h4>
+      <div class="freq-tags">${high||'<span style="color:var(--text2)">无</span>'}</div>
+    </div>
+    <div class="freq-section">
+      <h4 style="color:#a4b0ff">中位区（均衡，胆码主池）</h4>
+      <div class="freq-tags">${mid}</div>
+    </div>
+    <div class="freq-section">
+      <h4 style="color:var(--cold)">低位区（偏冷，可选1个反弹）</h4>
+      <div class="freq-tags">${low}</div>
+    </div>
+    <p style="font-size:12px;color:var(--text2);margin-top:8px;">200期理论均值: ${data.mean}次 | 单位: 次/200期</p>`;
+}
+
+async function refreshAll() {
+  try {
+    document.getElementById('updateBadge').textContent = '⏳ 正在更新数据...';
+    await fetchJSON('/api/update', { method:'POST' });
+    showToast('✅ 数据更新成功');
+    await loadAll();
+  } catch(e) {
+    showToast('❌ 更新失败: ' + e.message);
+    loadAll();
+  }
+}
+
+async function loadAll() {
+  try {
+    const [report, rec, miss, freq] = await Promise.all([
+      fetchJSON('/api/report').catch(()=>({})),
+      fetchJSON('/api/recommend').catch(()=>({})),
+      fetchJSON('/api/miss').catch(()=>({})),
+      fetchJSON('/api/freq').catch(()=>({}))
+    ]);
+    cache = { report, rec, miss, freq };
+    if (report.totalDraws) renderLatest(report);
+    if (report.totalDraws) renderQuickStats(report);
+    if (report.zones30) renderZones(report);
+    if (rec.recommendations) renderPool(rec);
+    if (rec.recommendations) renderRecommend(rec);
+    if (miss.data) renderMiss(miss);
+    if (freq.data) renderFreq(freq);
+    const lu = new Date().toLocaleString('zh-CN');
+    const cnt = report.totalDraws || 0;
+    document.getElementById('updateBadge').textContent = `✅ ${cnt}期数据 · ${lu}`;
+  } catch(e) {
+    document.getElementById('updateBadge').textContent = '⚠️ 加载异常，5秒后重试';
+    setTimeout(loadAll, 5000);
+  }
+}
+
+function copyRecommend() {
+  if (!cache.rec || !cache.rec.recommendations) return showToast('暂无推荐可复制');
+  const lines = cache.rec.recommendations.slice(0,5).map((r,i) => {
+    const v = r.validate;
+    return `组合${i+1}: ${r.danma.map(n=>String(n).padStart(2,'0')).join(' ')} | 四区${v.zones.join('-')} 奇偶${v.odd}:${4-v.odd} 跨度${v.span} 评分${r.score}`;
+  });
+  const text = '🎯 快乐8智能选胆推荐\n' + lines.join('\n');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制到剪贴板')).catch(() => showToast('复制失败'));
+  } else {
+    showToast('当前浏览器不支持自动复制');
+  }
+}
+
+// 启动
+loadAll();
+// 每5分钟自动刷新页面数据
+setInterval(loadAll, 5 * 60 * 1000);
+</script>
+</body>
+</html>
